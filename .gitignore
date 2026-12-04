@@ -8,3 +8,8 @@ ios/Payload/
 xcuserdata/
 DerivedData/
 ios/Milheiro.xcodeproj/
+
+# Scout Vasco: cache e dados brutos da coleta
+scout-vasco/pipeline/cache/
+scout-vasco/data/raw/
+__pycache__/
