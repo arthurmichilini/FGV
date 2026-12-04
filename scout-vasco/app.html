@@ -30,6 +30,7 @@ h3{font-size:16px;font-weight:700}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-stretch:125%;font-weight:800;font-size:17px;white-space:nowrap}
 .brand svg{width:22px;height:22px;flex:none}
 .stamp{color:var(--ink3);font-size:13px;margin-left:auto;white-space:nowrap}
+.demo-banner{background:#e4252c;color:#fff;font-weight:600;font-size:14px;line-height:1.35;padding:8px max(3vw,16px);text-align:center}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(3vw,16px);scrollbar-width:none}
 .tabs a{flex:none;padding:10px 14px;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}
 .tabs a:hover{color:var(--ink)}
@@ -663,7 +664,7 @@ $('#rd-png').addEventListener('click',()=>{
   const S=radarSpec();if(!S.ps.length)return;const W=1400,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#05070a';x.fillRect(0,0,W,H);x.fillStyle='#0d1218';x.strokeStyle='#1e2833';x.lineWidth=2;x.beginPath();x.roundRect(40,190,W-80,H-240,18);x.fill();x.stroke();
   x.fillStyle='#ffffff';x.font='800 64px Archivo, sans-serif';x.fillText('RADAR | '+S.T.l.toUpperCase(),40,100);x.fillStyle='#a5afba';x.font='28px Poppins, sans-serif';x.fillText(S.sub,40,148);
-  x.textAlign='right';x.fillStyle='#e8c9a0';x.font='600 26px Poppins, sans-serif';x.fillText('SCOUT VASCO 2027',W-40,90);x.fillStyle='#ffffff';x.font='22px Poppins, sans-serif';x.fillText('dados SofaScore · '+(D.meta.updatedLabel||''),W-40,128);x.textAlign='left';
+  x.textAlign='right';x.fillStyle='#e8c9a0';x.font='600 26px Poppins, sans-serif';x.fillText('SCOUT VASCO 2027',W-40,90);x.fillStyle='#ffffff';x.font='22px Poppins, sans-serif';x.fillText(D.meta.demo?'DADOS FICTÍCIOS · PRÉVIA':'dados SofaScore · '+(D.meta.updatedLabel||''),W-40,128);x.textAlign='left';
   const n=S.T.m.length,cx=W/2,cy=800,R=440,ang=i=>-Math.PI/2+i*2*Math.PI/n,pt=(i,v)=>[cx+Math.cos(ang(i))*R*v/100,cy+Math.sin(ang(i))*R*v/100];
   x.strokeStyle='#232d38';x.lineWidth=2;[25,50,75,100].forEach(r=>{x.beginPath();x.arc(cx,cy,R*r/100,0,7);x.stroke()});
   for(let i=0;i<n;i++){const [a,b]=pt(i,100);x.beginPath();x.moveTo(cx,cy);x.lineTo(a,b);x.stroke()}
@@ -673,6 +674,7 @@ $('#rd-png').addEventListener('click',()=>{
   x.fillStyle='#c9d1da';x.font='28px Poppins, sans-serif';
   for(let i=0;i<n;i++){const a=ang(i),co=Math.cos(a),sn=Math.sin(a),lx=cx+co*(R+36),ly=cy+sn*(R+36);x.textAlign=Math.abs(co)<.25?'center':co>0?'left':'right';const L=wrapLabel(M[S.T.m[i]].l,20);const dy0=sn<-.5?-(L.length-1)*32:sn>.5?24:-(L.length-1)*16+10;L.forEach((l,j)=>x.fillText(l,lx,ly+dy0+j*32))}
   x.textAlign='left';S.ps.forEach((s,i)=>{const y=H-140+i*42;x.fillStyle=s.col;x.fillRect(90,y-24,26,26);x.fillStyle='#ffffff';x.font='30px Poppins, sans-serif';x.fillText(s.p.n,130,y);const nw=x.measureText(s.p.n+'   ').width;x.fillStyle='#7d8894';x.font='22px Poppins, sans-serif';x.fillText(`${s.p.tn} · ${lgName(s.p.lg)} · ${fi(s.p.mp)} min`,130+nw,y)});
+  if(D.meta.demo){x.save();x.translate(W/2,H/2);x.rotate(-Math.PI/6);x.textAlign='center';x.fillStyle='rgba(228,37,44,.32)';x.font='800 130px Archivo, sans-serif';x.fillText('DADOS FICTÍCIOS',0,0);x.restore()}
   c.toBlob(b=>b&&saveFile('radar-'+S.ps.map(s=>norm(s.p.n).replace(/\W+/g,'-')).join('-x-')+'.png',b),'image/png');
 });
 
@@ -809,6 +811,7 @@ RENDER.metodo=()=>{
 /* ---------- arquivos ---------- */
 let DL=null;
 async function saveFile(name,data){
+  if(D&&D.meta&&D.meta.demo)name='PREVIA-FICTICIA-'+name;
   const blob=data instanceof Blob?data:new Blob(['﻿'+data],{type:'text/csv'});
   if(window.claude&&window.claude.use){try{DL=DL||await window.claude.use('downloads');if(DL){await DL.save({filename:name,data:blob});say('Arquivo salvo');return}}catch(e){if(e&&e.code==='declined')return;}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}catch(e){say('Download indisponível aqui')}
@@ -818,7 +821,8 @@ async function saveFile(name,data){
 function start(raw){
   ingest(raw);
   $('#loading').remove();
-  $('#stamp').textContent=`Dados até ${raw.meta.updatedLabel} · ${fi(P.filter(p=>p.mp>0).length)} jogadores em ${raw.leagues.length} ligas`;
+  if(raw.meta.demo){const b=document.createElement('div');b.className='demo-banner';b.setAttribute('role','note');b.textContent='PRÉVIA COM DADOS FICTÍCIOS: nomes, clubes e números foram gerados só para mostrar a interface. Nada aqui é real.';$('.top').appendChild(b);document.title='PRÉVIA (dados fictícios) · '+document.title}
+  $('#stamp').textContent=raw.meta.demo?`Prévia · ${fi(P.filter(p=>p.mp>0).length)} jogadores fictícios`:`Dados até ${raw.meta.updatedLabel} · ${fi(P.filter(p=>p.mp>0).length)} jogadores em ${raw.leagues.length} ligas`;
   $('#foot').innerHTML=`Fontes: ${raw.meta.sources.map(s=>esc(s.name)).join(', ')}. Feito para análise de mercado do Vasco da Gama; não é um produto oficial do clube.`;
   $('#rd-t').innerHTML=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
   const find=(nm,team)=>P.filter(p=>norm(p.n).includes(norm(nm))&&(!team||norm(p.tn).includes(norm(team)))).sort((a,b)=>b.mp-a.mp)[0];
